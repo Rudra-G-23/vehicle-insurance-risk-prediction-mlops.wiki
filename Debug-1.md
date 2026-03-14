@@ -1,6 +1,9 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><p><strong>very powerful debugging technique</strong> that many senior Python engineers use to find <strong>import errors instantly</strong>, especially in large ML / MLOps projects like yours.</p><p>Your project already has many layers:</p><pre><code>src
+A **very powerful debugging technique** that many senior Python engineers use to find **import errors instantly**, especially in large ML / MLOps projects like yours.
+
+Your project already has many layers:
+
+```
+src
  ├─ pipeline
  ├─ components
  ├─ entity
@@ -8,48 +11,220 @@
  ├─ constants
  ├─ exception
  └─ logger
-</code></pre><p>When an import fails, Python only shows <strong>the last error</strong>, but the real problem may be <strong>3–4 imports earlier</strong>.</p><p>So engineers use <strong>3 techniques</strong>.</p><hr><h1>1️⃣ The Fastest Debug Trick: <code inline="">python -X importtime</code></h1><p>Python has a built-in import debugger.</p><p>Run:</p><pre><code class="language-bash">python -X importtime tests/test_training_pipeline.py
-</code></pre><p>You will see something like:</p><pre><code>import time: self [us] | cumulative | imported package
+```
+
+When an import fails, Python only shows **the last error**, but the real problem may be **3–4 imports earlier**.
+
+So engineers use **3 techniques**.
+
+---
+
+# 1️⃣ The Fastest Debug Trick: `python -X importtime`
+
+Python has a built-in import debugger.
+
+Run:
+
+```bash
+python -X importtime tests/test_training_pipeline.py
+```
+
+You will see something like:
+
+```
+import time: self [us] | cumulative | imported package
 import time: 2000 | 2000 | src.constants
 import time: 5000 | 7000 | src.entity.config_entity
 import time: 3000 | 10000 | src.components.data_ingestion
-</code></pre><p>The <strong>last module before the crash</strong> is the one causing the problem.</p><p>This instantly shows where the import breaks.</p><hr><h1>2️⃣ Check What Python Actually Sees</h1><p>Sometimes Python loads the <strong>wrong module</strong>.</p><p>Open Python shell:</p><pre><code class="language-bash">python
-</code></pre><p>Then run:</p><pre><code class="language-python">import src.constants
+```
+
+The **last module before the crash** is the one causing the problem.
+
+This instantly shows where the import breaks.
+
+---
+
+# 2️⃣ Check What Python Actually Sees
+
+Sometimes Python loads the **wrong module**.
+
+Open Python shell:
+
+```bash
+python
+```
+
+Then run:
+
+```python
+import src.constants
 print(src.constants.__file__)
-</code></pre><p>Example output:</p><pre><code>C:\Users\Rudra\Desktop\vehicle-insurance-risk-prediction-mlops\src\constants\__init__.py
-</code></pre><p>If it shows something unexpected, like:</p><pre><code>...site-packages/constants.py
-</code></pre><p>then Python is importing the <strong>wrong module</strong>.</p><hr><h1>3️⃣ Inspect Available Variables</h1><p>To see what Python actually imported:</p><pre><code class="language-python">import src.constants
+```
+
+Example output:
+
+```
+C:\Users\Rudra\Desktop\vehicle-insurance-risk-prediction-mlops\src\constants\__init__.py
+```
+
+If it shows something unexpected, like:
+
+```
+...site-packages/constants.py
+```
+
+then Python is importing the **wrong module**.
+
+---
+
+# 3️⃣ Inspect Available Variables
+
+To see what Python actually imported:
+
+```python
+import src.constants
 
 print(dir(src.constants))
-</code></pre><p>Output example:</p><pre><code>['DATABASE_NAME', 'COLLECTION_NAME', 'MONGODB_URL_KEY']
-</code></pre><p>If <code inline="">PIPELINE_NAME</code> is missing, Python never loaded it.</p><p>Possible reasons:</p><ul><li><p>file not saved</p></li><li><p>circular import</p></li><li><p>wrong module path</p></li></ul><hr><h1>4️⃣ The Senior Engineer Trick (Most Powerful)</h1><p>Force reload the module:</p><pre><code class="language-python">import importlib
+```
+
+Output example:
+
+```
+['DATABASE_NAME', 'COLLECTION_NAME', 'MONGODB_URL_KEY']
+```
+
+If `PIPELINE_NAME` is missing, Python never loaded it.
+
+Possible reasons:
+
+* file not saved
+* circular import
+* wrong module path
+
+---
+
+# 4️⃣ The Senior Engineer Trick (Most Powerful)
+
+Force reload the module:
+
+```python
+import importlib
 import src.constants
 
 importlib.reload(src.constants)
-</code></pre><p>Then check:</p><pre><code class="language-python">dir(src.constants)
-</code></pre><p>This bypasses <strong>Python import caching</strong>.</p><hr><h1>5️⃣ Debug Import Order</h1><p>Add temporary prints in <code inline="">constants/__init__.py</code>:</p><pre><code class="language-python">print("constants module loaded")
-</code></pre><p>Then run your pipeline.</p><p>If you don't see the message, Python never loaded that module.</p><hr><h1>6️⃣ Visualize the Import Chain (Super Powerful)</h1><p>Run:</p><pre><code class="language-bash">pip install pydeps
-</code></pre><p>Then:</p><pre><code class="language-bash">pydeps src --max-bacon=2
-</code></pre><p>This generates a <strong>dependency graph</strong> showing:</p><pre><code>pipeline
+```
+
+Then check:
+
+```python
+dir(src.constants)
+```
+
+This bypasses **Python import caching**.
+
+---
+
+# 5️⃣ Debug Import Order
+
+Add temporary prints in `constants/__init__.py`:
+
+```python
+print("constants module loaded")
+```
+
+Then run your pipeline.
+
+If you don't see the message, Python never loaded that module.
+
+---
+
+# 6️⃣ Visualize the Import Chain (Super Powerful)
+
+Run:
+
+```bash
+pip install pydeps
+```
+
+Then:
+
+```bash
+pydeps src --max-bacon=2
+```
+
+This generates a **dependency graph** showing:
+
+```
+pipeline
    ↓
 components
    ↓
 entity
    ↓
 constants
-</code></pre><p>If there is a <strong>circular import</strong>, you'll see it immediately.</p><hr><h1>7️⃣ The Trick I Personally Recommend for Your Project</h1><p>Since your project is an <strong>MLOps pipeline</strong>, add this debug snippet temporarily in your test file:</p><pre><code class="language-python">import src.constants
+```
+
+If there is a **circular import**, you'll see it immediately.
+
+---
+
+# 7️⃣ The Trick I Personally Recommend for Your Project
+
+Since your project is an **MLOps pipeline**, add this debug snippet temporarily in your test file:
+
+```python
+import src.constants
 
 print("Loaded constants:", dir(src.constants))
-</code></pre><p>Then run:</p><pre><code>python tests/test_training_pipeline.py
-</code></pre><p>You will instantly see if <code inline="">PIPELINE_NAME</code> exists.</p><hr><h1>🚀 Bonus Tip (Important for Your Repo)</h1><p>Instead of this:</p><pre><code class="language-python">from src.constants import PIPELINE_NAME
-</code></pre><p>Use this:</p><pre><code class="language-python">import src.constants as constants
-</code></pre><p>Then:</p><pre><code class="language-python">constants.PIPELINE_NAME
-</code></pre><p>Why this is better:</p>
-Method | Risk
--- | --
-Direct import | breaks if constant missing
-Module import | safer
+```
 
+Then run:
 
-</body>
-</html>
+```
+python tests/test_training_pipeline.py
+```
+
+You will instantly see if `PIPELINE_NAME` exists.
+
+---
+
+# 🚀 Bonus Tip (Important for Your Repo)
+
+Instead of this:
+
+```python
+from src.constants import PIPELINE_NAME
+```
+
+Use this:
+
+```python
+import src.constants as constants
+```
+
+Then:
+
+```python
+constants.PIPELINE_NAME
+```
+
+Why this is better:
+
+| Method        | Risk                       |
+| ------------- | -------------------------- |
+| Direct import | breaks if constant missing |
+| Module import | safer                      |
+
+Large ML projects prefer **module imports**.
+
+---
+
+# ⚡ My Guess for Your Current Error
+
+Most likely one of these:
+
+1️⃣ `constants/__init__.py` not saved
+2️⃣ Python cache (`__pycache__`)
+3️⃣ circular import
+4️⃣ wrong module path
+
